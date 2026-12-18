@@ -24,7 +24,7 @@ Feature: What editors can do on locale variants and on variants containers (the 
 
   Scenario: a variants container has its own section, with the allowed container actions in the order of the config
     * ui.openBrowser('promos', '/promo-de/localeVariants')
-    * match ui.selectedRow() contains 'localeVariants'
+    * match ui.selectedRow() contains 'Localized Variants'
     * ui.screenshot()
     # Publish is disabled by Magnolia itself: the original is not published yet
     * match ui.actions() == ['Publish (disabled)', 'Unpublish (disabled)', 'Export', 'Mark for deletion', 'Delete permanently (disabled)', 'Restore item (disabled)']
@@ -73,6 +73,6 @@ Feature: What editors can do on locale variants and on variants containers (the 
 
   Scenario: multi-type app, on a container: no action at all (containerActions: [], replacing the defaults)
     * ui.openBrowser('ctas', '/cta-social/localeVariants')
-    * match ui.selectedRow() contains 'localeVariants'
+    * match ui.selectedRow() contains 'Localized Variants'
     * ui.screenshot()
     * match ui.actions() == []

@@ -67,6 +67,7 @@ sequenceDiagram
 | Actions disabled on variants and containers | Availability rule `LocaleVariantRule` on every action, driven by the action lists of the config |
 | No drag and drop of or onto variants | `LocaleVariantDropConstraint` around the tree's own constraint |
 | "Localized" column and filter | `LocalizedColumnDefinition`; a filter on the child `localeVariants` |
+| A container is listed as "Localized Variants" | A value provider of `VariantsContainerLabel` on the first column of every view. The node keeps its name `localeVariants` |
 | Restore brings back the variants too | The restore action becomes Magnolia's recursive one (`defaults.recursiveRestore`) |
 
 ### Editing a variant
@@ -76,6 +77,7 @@ sequenceDiagram
 - For every detail sub-app the transformer adds a **twin**, `<subApp>_lvTwin`: the same form with the node name read-only and the fields no longer i18n, at every level of nesting (fields inside composite, multi-value and switchable fields included).
 - `LocaleVariantAwareDetailSubApp` is set as the sub-app's class. It creates the sub-app's original class (Magnolia's or the project's own) and gives it the twin definition when the item is a variant.
 - The values are therefore read from and saved to the base properties of the variant (`title`), and saving can't rename the variant.
+- A variant's form says which variant it is: "Promo (locale variant: de)" as the title above the form, "summer-sale (de)" on its tab. The title is the sub-app's label, so the sub-app gets a copy of the twin with the locale in its label.
 
 **Dialogs and the page editor (experimental).** Vaadin dialogs and the page editor have no sub-app definition to twin. `LocaleVariantI18nAuthoringSupport` wraps Magnolia's authoring support in the sub-apps: for a variant, or a node under one, it answers with one locale and the base property names. It is off unless `defaults.experimentalVariantDialogs` is on, and has known defects: see [Known limits and risks](known-limits-and-risks.md).
 

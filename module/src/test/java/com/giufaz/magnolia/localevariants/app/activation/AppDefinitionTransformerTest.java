@@ -18,6 +18,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import com.giufaz.magnolia.localevariants.app.browser.LocalizedColumnDefinition;
+import com.giufaz.magnolia.localevariants.app.browser.VariantsContainerLabel;
 import com.giufaz.magnolia.localevariants.app.create.AddLocaleVariantActionDefinition;
 import com.giufaz.magnolia.localevariants.app.form.LocaleVariantAwareDetailSubApp;
 import com.giufaz.magnolia.localevariants.app.guard.LocaleVariantDropConstraintDefinition;
@@ -29,6 +30,10 @@ class AppDefinitionTransformerTest {
     private static final String RULE = LocaleVariantRuleDefinition.class.getName();
     private static final Map<String, Object> NOT_ON_VARIANTS = map("class", RULE, "target", "variant", "negate", true);
     private static final Map<String, Object> NOT_ON_CONTAINERS = map("class", RULE, "target", "container", "negate", true);
+
+    private static final String IN_TITLE = VariantsContainerLabel.InTitleColumn.class.getName();
+    private static final String IN_COMPONENT = VariantsContainerLabel.InComponentColumn.class.getName();
+    private static final String IN_TEXT = VariantsContainerLabel.InTextColumn.class.getName();
 
     private final AppDefinitionTransformer transformer = new AppDefinitionTransformer();
 
@@ -563,7 +568,8 @@ class AppDefinitionTransformerTest {
         Map<String, Object> result = transformer.transform(app, app("lvd:promo"));
 
         List<?> treeColumns = (List<?>) get(result, "subApps", "browser", "workbench", "contentViews", "tree", "columns");
-        assertEquals(list(map("name", "jcrName"), map("name", "lvLocalized", "class", LocalizedColumnDefinition.class.getName()),
+        assertEquals(list(map("name", "jcrName", "valueProvider", IN_TEXT),
+                map("name", "lvLocalized", "class", LocalizedColumnDefinition.class.getName()),
                 map("name", "status")), treeColumns, "after the first column");
         Map<?, ?> listColumns = (Map<?, ?>) get(result, "subApps", "browser", "workbench", "contentViews", "list", "columns");
         assertEquals(List.of("jcrName", "lvLocalized", "status"), List.copyOf(listColumns.keySet()));
@@ -579,8 +585,78 @@ class AppDefinitionTransformerTest {
 
         Map<String, Object> result = transformer.transform(app, app("lvd:promo"));
 
-        assertEquals(list(map("name", "jcrName"), map("name", "lvLocalized")),
+        assertEquals(list(map("name", "jcrName", "valueProvider", IN_TEXT), map("name", "lvLocalized")),
                 get(result, "subApps", "browser", "workbench", "contentViews", "tree", "columns"));
+    }
+
+    // --- "Localized Variants" as the name of a container's row ---
+
+    // The first column of every view, by its kind; the other columns are not touched
+    @Test
+    void test_transform_containerLabel_byColumnType() {
+        Map<String, Object> app = map("subApps", map("browser", browser("workbench", map("contentViews", map(
+                "jcrTitle", map("columns", list(map("name", "jcrName", "$type", "jcrTitleColumn"), map("name", "title"))),
+                "title", map("columns", map("jcrName", map("$type", "titleColumn"), "title", map())),
+                "component", map("columns", list(map("name", "name", "$type", "componentColumn"))),
+                "jcrComponent", map("columns", list(map("name", "name", "$type", "jcrComponentColumn"))),
+                "plain", map("columns", list(map("name", "title"), map("name", "jcrName", "$type", "jcrTitleColumn"))))))));
+
+        Map<String, Object> result = transformer.transform(app, app("lvd:promo"));
+
+        assertEquals(IN_TITLE, firstColumn(result, "jcrTitle").get("valueProvider"));
+        assertEquals(IN_TITLE, firstColumn(result, "title").get("valueProvider"));
+        assertEquals(IN_COMPONENT, firstColumn(result, "component").get("valueProvider"));
+        assertEquals(IN_COMPONENT, firstColumn(result, "jcrComponent").get("valueProvider"));
+        assertEquals(IN_TEXT, firstColumn(result, "plain").get("valueProvider"), "no type: the value of a property as text");
+        List<?> plainColumns = (List<?>) get(result, "subApps", "browser", "workbench", "contentViews", "plain", "columns");
+        assertEquals(map("name", "jcrName", "$type", "jcrTitleColumn"), plainColumns.get(2), "only the first column");
+    }
+
+    @Test
+    void test_transform_containerLabel_byColumnClass() {
+        String ui = "info.magnolia.ui.contentapp.";
+        Map<String, Object> app = map("subApps", map("browser", browser("workbench", map("contentViews", map(
+                "jcrTitle", map("columns", list(map("name", "a", "class", ui + "column.jcr.JcrTitleColumnDefinition"))),
+                "title", map("columns", list(map("name", "a", "class", ui + "configuration.column.TitleColumnDefinition"))),
+                "component", map("columns", list(map("name", "a", "class", ui + "configuration.column.ComponentColumnDefinition"))),
+                "jcrComponent", map("columns", list(map("name", "a", "class", ui + "column.jcr.JcrComponentColumnDefinition"))))))));
+
+        Map<String, Object> result = transformer.transform(app, app("lvd:promo"));
+
+        assertEquals(IN_TITLE, firstColumn(result, "jcrTitle").get("valueProvider"));
+        assertEquals(IN_TITLE, firstColumn(result, "title").get("valueProvider"));
+        assertEquals(IN_COMPONENT, firstColumn(result, "component").get("valueProvider"));
+        assertEquals(IN_COMPONENT, firstColumn(result, "jcrComponent").get("valueProvider"));
+    }
+
+    // A column whose cells are built by code we don't know: a project's type or
+    // class, its own value provider or renderer
+    @Test
+    void test_transform_containerLabel_notOnOtherColumns() {
+        Map<String, Object> ownType = map("name", "jcrName", "$type", "variantAwareTitleComponentColumn");
+        Map<String, Object> ownClass = map("name", "jcrName", "class", "com.example.MyTitleColumnDefinition");
+        // The class says what the column is, also next to a $type we know
+        Map<String, Object> ownClassAndType = map("name", "jcrName", "$type", "jcrTitleColumn",
+                "class", "com.example.MyTitleColumnDefinition");
+        Map<String, Object> ownProvider = map("name", "jcrName", "$type", "jcrTitleColumn",
+                "valueProvider", "com.example.MyValueProvider");
+        Map<String, Object> ownRenderer = map("name", "jcrName", "renderer", "com.example.MyRenderer");
+        Map<String, Object> app = map("subApps", map("browser", browser("workbench", map("contentViews", map(
+                "ownType", map("columns", list(ownType)),
+                "ownClass", map("columns", list(ownClass)),
+                "ownClassAndType", map("columns", list(ownClassAndType)),
+                "ownProvider", map("columns", list(ownProvider)),
+                "ownRenderer", map("columns", list(ownRenderer)),
+                "noColumns", map())))));
+
+        Map<String, Object> result = transformer.transform(app, app("lvd:promo"));
+
+        assertEquals(ownType, firstColumn(result, "ownType"));
+        assertEquals(ownClass, firstColumn(result, "ownClass"));
+        assertEquals(ownClassAndType, firstColumn(result, "ownClassAndType"));
+        assertEquals(ownProvider, firstColumn(result, "ownProvider"));
+        assertEquals(ownRenderer, firstColumn(result, "ownRenderer"));
+        assertNull(get(result, "subApps", "browser", "workbench", "contentViews", "noColumns", "columns"));
     }
 
     // Lists the originals that have a child "localeVariants" of the container
@@ -796,5 +872,10 @@ class AppDefinitionTransformerTest {
             node = node instanceof Map<?, ?> map ? map.get(key) : null;
         }
         return node;
+    }
+
+    private static Map<?, ?> firstColumn(Map<String, Object> result, String view) {
+        Object columns = get(result, "subApps", "browser", "workbench", "contentViews", view, "columns");
+        return (Map<?, ?>) (columns instanceof List<?> list ? list.get(0) : ((Map<?, ?>) columns).values().iterator().next());
     }
 }

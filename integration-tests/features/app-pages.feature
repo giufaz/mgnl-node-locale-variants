@@ -29,7 +29,7 @@ Feature: Locale variants in Magnolia's Pages app, with the preset shipped by the
 
   Scenario: a variants container of a page has its own section, with the preset's container actions
     * ui.openBrowser('pages-app', '/it-ui/localeVariants')
-    * match ui.selectedRow() contains 'localeVariants'
+    * match ui.selectedRow() contains 'Localized Variants'
     * ui.screenshot()
     * match ui.actions() == ['Publish (disabled)', 'Unpublish (disabled)', 'Export', 'Mark for deletion', 'Delete permanently (disabled)', 'Restore item (disabled)']
 

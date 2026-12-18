@@ -1,0 +1,4 @@
+# Demo: locale variants in the hand-written app "promosTextColumn" (a plain text column first), with the default action lists
+apps:
+  promosTextColumn:
+    nodeTypes: [lvd:promo]

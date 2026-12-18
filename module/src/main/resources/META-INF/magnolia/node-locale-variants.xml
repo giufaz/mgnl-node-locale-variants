@@ -2,9 +2,11 @@
 <module>
   <name>node-locale-variants</name>
   <displayName>Node Locale Variants</displayName>
-  <description>${project.description}</description>
+  <description>Locale variants of any JCR node for Magnolia 6.4+: content items, pages and generic nodes. Integrates with Magnolia apps, dialogs and the Delivery API.</description>
   <class>com.giufaz.magnolia.localevariants.NodeLocaleVariantsModule</class>
-  <version>${project.version}</version>
+  <!-- Written out, not a Maven placeholder: right also when the module is built from its sources in another project.
+       Same value as the version in the poms -->
+  <version>0.3.0</version>
 
   <components>
     <id>main</id>

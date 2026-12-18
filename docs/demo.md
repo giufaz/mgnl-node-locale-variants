@@ -13,6 +13,7 @@ The module `mgnl-node-locale-variants-demo` (folder [demo/](../demo)) has everyt
 | App "Promos, hand-written" | `apps/promosHandWritten.yaml` | A hand-written app, default action lists |
 | App "CTAs" | `apps/ctas.yaml` | A hand-written app with four item types: three enabled, each with its own edit action (two detail sub-apps, one dialog), one left out |
 | App "Promos, nested fields" | `apps/promosNested.yaml` | A form with i18n fields at every level of nesting (composite, multi-value, switchable): a variant's form is in one language at every level |
+| App "Promos, text column" | `apps/promosTextColumn.yaml` | A hand-written app whose first column is a plain text column (the title): the container is listed as "Localized Variants" there too |
 | App "Promos, not enabled" | `apps/promosStock.yaml` | An app on the same workspace that is **not** in the module config: it stays as Magnolia shows it |
 | Pages app | `templates/pages/basic.yaml`, `dialogs/pageProperties.yaml`, `templates/components/text.yaml` | The module's Pages preset turned on (experimental), a page template with page properties and a text component. Only in the demo, "Add page" is allowed on page variants, to show what a page under a variant looks like |
 | Front end | `webresources/frontend/index.html` | One HTML file that shows a demo page in the page editor |
@@ -46,8 +47,8 @@ When the run ends, Magnolia is on `http://localhost:8064/magnoliaAuthor` (and `/
 
 1. Open the app **Promos**, add an item (e.g. `summer-sale`) and give it a title in English and in German.
 2. Select it and click **Add language variant**. Check "German" and click "Create".
-3. The tree now shows `summer-sale / localeVariants / summer-sale`, with `de` in the "Localized" column of the variant and an icon on the original.
-4. Open the variant with **Edit item**: the form has one language, the German title is in "Title", and the name can't be changed.
+3. The tree now shows `summer-sale / Localized Variants / summer-sale`, with `de` in the "Localized" column of the variant and an icon on the original.
+4. Open the variant with **Edit item**: the form's title ends with "(locale variant: de)", the form has one language, the German title is in "Title", and the name can't be changed.
 5. Select the original and click **Publish incl. subnodes**.
 6. Ask the Delivery API:
 

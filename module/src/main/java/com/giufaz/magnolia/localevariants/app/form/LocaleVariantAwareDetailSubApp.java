@@ -1,6 +1,8 @@
 package com.giufaz.magnolia.localevariants.app.form;
 
+import info.magnolia.config.MutableWrapper;
 import info.magnolia.context.MgnlContext;
+import info.magnolia.i18nsystem.SimpleTranslator;
 import info.magnolia.objectfactory.ComponentProvider;
 import info.magnolia.ui.api.app.AppDescriptor;
 import info.magnolia.ui.api.app.SubApp;
@@ -13,11 +15,14 @@ import info.magnolia.ui.datasource.WithDatasource;
 import info.magnolia.ui.datasource.jcr.JcrDatasourceDefinition;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Supplier;
 
+import javax.jcr.Node;
 import javax.jcr.RepositoryException;
 import javax.jcr.Session;
 
+import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -35,6 +40,11 @@ import jakarta.inject.Inject;
  * {@code <subApp>_lvTwin}, built by the app definition transformer: the same
  * form with the node name read-only and no i18n field. On any other item: the
  * sub-app's original definition.
+ *
+ * <p>
+ * A variant's form says which variant it is: its locale follows the title
+ * above the form ("Promos (locale variant: de_CH)") and the text of the tab
+ * ("summer-sale (de_CH)"), which are otherwise the same as the original's.
  */
 public class LocaleVariantAwareDetailSubApp implements SubApp {
 
@@ -46,12 +56,16 @@ public class LocaleVariantAwareDetailSubApp implements SubApp {
 
     private final SubApp variantCompatibleDetailsApp;
     private final ComponentProvider componentProvider;
+    private final SimpleTranslator i18n;
+    // The locale of the variant the sub-app is opened on: null on any other item
+    private final Locale variantLocale;
     private final boolean isVariant;
 
     @Inject
     public LocaleVariantAwareDetailSubApp(SubAppContext subAppContext, ComponentProvider componentProvider,
-            LocaleVariantStructure variantStructure) {
+            LocaleVariantStructure variantStructure, SimpleTranslator i18n) {
         this.componentProvider = componentProvider;
+        this.i18n = i18n;
         AppDescriptor appDef = subAppContext.getAppContext().getAppDescriptor();
         SubAppDescriptor origDetailAppDef = subAppContext.getSubAppDescriptor();
         SubAppDescriptor twinDetailAppDef = appDef.getSubApps().get(origDetailAppDef.getName() + TWIN_SUFFIX);
@@ -59,7 +73,8 @@ public class LocaleVariantAwareDetailSubApp implements SubApp {
         String workspace = workspaceOf(origDetailAppDef, appDef);
         Location loc = subAppContext.getLocation();
 
-        this.isVariant = twinDetailAppDef != null && pointsToVariant(loc, workspace, variantStructure);
+        this.variantLocale = twinDetailAppDef == null ? null : variantLocaleAt(loc, workspace, variantStructure);
+        this.isVariant = variantLocale != null;
         this.variantCompatibleDetailsApp = createVariantCompatibleDetailsApp(
                 appDef,
                 origDetailAppDef,
@@ -82,11 +97,31 @@ public class LocaleVariantAwareDetailSubApp implements SubApp {
         Class<? extends SubApp> origDetailsAppClass = twinDetailAppDef.getSubAppClass();
         // A definition passed as parameter wins over the one of the sub-app context
         if (isVariant) {
-            var variantSpecificDetailsApp = componentProvider.newInstance(origDetailsAppClass, twinDetailAppDef);
+            var twinOfThisVariant = withVariantLocaleInLabel(twinDetailAppDef);
+            var variantSpecificDetailsApp = componentProvider.newInstance(origDetailsAppClass, twinOfThisVariant);
             return variantSpecificDetailsApp;
         } else {
             var originalDetailsApp = componentProvider.newInstance(origDetailsAppClass);
             return originalDetailsApp;
+        }
+    }
+
+    // The twin definition with the variant's locale in its label, which Magnolia
+    // shows as the title above the form: a copy for this sub-app, the registered
+    // definition is not changed. If the copy can't be made: the twin as it is
+    private SubAppDescriptor withVariantLocaleInLabel(SubAppDescriptor twinDetailAppDef) {
+        try {
+            String label = twinDetailAppDef.getLabel();
+            String labelWithLocale = StringUtils.isBlank(label)
+                    ? i18n.translate("node-locale-variants.detail.titleWithoutLabel", variantLocale)
+                    : i18n.translate("node-locale-variants.detail.title", label, variantLocale);
+            SubAppDescriptor twinOfThisVariant = MutableWrapper.wrap(twinDetailAppDef);
+            MutableWrapper.asMutable(twinOfThisVariant).setProperty("label", labelWithLocale);
+            return twinOfThisVariant;
+        } catch (RuntimeException e) {
+            var warnMsg = "[node-locale-variants] Can't put the locale {} in the title of {}: title left as it is";
+            log.warn(warnMsg, variantLocale, twinDetailAppDef.getName(), e);
+            return twinDetailAppDef;
         }
     }
 
@@ -102,12 +137,15 @@ public class LocaleVariantAwareDetailSubApp implements SubApp {
         }
     }
 
-    // --- Everything else goes to the delegated variant compatible details app ---
-
+    // The text of the tab. Where it is the item's name, a variant has the same
+    // one as its original: its locale tells the two tabs apart
     @Override
     public String getCaption() {
-        return variantCompatibleDetailsApp.getCaption();
+        String caption = variantCompatibleDetailsApp.getCaption();
+        return isVariant ? StringUtils.defaultString(caption) + " (" + variantLocale + ")" : caption;
     }
+
+    // --- Everything else goes to the delegated variant compatible details app ---
 
     @Override
     public void stop() {
@@ -146,7 +184,9 @@ public class LocaleVariantAwareDetailSubApp implements SubApp {
 
     // --- Helpers ---
 
-    private static boolean pointsToVariant(
+    // The locale of the variant at the location, null if the location is not a
+    // variant's
+    private static Locale variantLocaleAt(
             Location location,
             String workspace,
             LocaleVariantStructure variantStructure) {
@@ -156,15 +196,19 @@ public class LocaleVariantAwareDetailSubApp implements SubApp {
         boolean isNewNode = ContentDetailSubApp.VIEW_TYPE_ADD.equals(detailsAppLocation.getViewType());
 
         if (workspace == null || nodePath == null || isNewNode) {
-            return false;
+            return null;
         }
         try {
             Session session = MgnlContext.getJCRSession(workspace);
-            return session.nodeExists(nodePath) && variantStructure.isValidVariant(session.getNode(nodePath));
+            if (!session.nodeExists(nodePath)) {
+                return null;
+            }
+            Node node = session.getNode(nodePath);
+            return variantStructure.isValidVariant(node) ? variantStructure.getVariantLocale(node) : null;
         } catch (RepositoryException | RuntimeException e) {
             var warnMsg = "[node-locale-variants] Can't read {}:{}: form left as the app defines it";
             log.warn(warnMsg, workspace, nodePath, e);
-            return false;
+            return null;
         }
     }
 

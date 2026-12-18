@@ -2,7 +2,7 @@
 
 A Magnolia 6.4 module that lets a page or a content item have a **separate copy per language**. Each copy has its own lifecycle: it is edited, versioned and published on its own, and the Delivery API serves it in place of the original.
 
-> Status: version `0.2.0`, distributed from this repository ([dist/](dist/)). Built and tested on Magnolia CE 6.4.10, Java 17 or later.
+> Status: version `0.3.0`, distributed from this repository ([dist/](dist/)). Built and tested on Magnolia CE 6.4.10, Java 17 or later. What changed in each version: [CHANGELOG.md](CHANGELOG.md).
 
 ## What it does
 
@@ -28,6 +28,7 @@ In the content apps where locale variants are enabled:
 - Variants have their own lifecycle. They are **published, versioned, deleted and restored on their own**. They can't be renamed, moved, copied or duplicated, so they stay where the module finds them.
 - A **"Localized" column** shows which items have variants (are localized), and which variant belongs to which language.
 - A **"Localized" filter** lists all localized items (the ones with variants).
+- The node that holds an item's variants is listed as **"Localized Variants"**.
 
 ![The "Add language variants" dialog](docs/images/add-variant-dialog.png)
 
@@ -71,13 +72,13 @@ In the content apps where locale variants are enabled:
 
 **Requirements:** Magnolia 6.4.x, Java 17, a site definition with more than one locale.
 
-**1. Add the module to your local Maven repository.** Open a terminal in the folder [dist/mgnl-node-locale-variants-0.2.0/](dist/mgnl-node-locale-variants-0.2.0/). Then install the jar, its pom and the sources with the following command:
+**1. Add the module to your local Maven repository.** Open a terminal in the folder [dist/mgnl-node-locale-variants-0.3.0/](dist/mgnl-node-locale-variants-0.3.0/). Then install the jar, its pom and the sources with the following command:
 
 ```
-mvn install:install-file -Dfile=mgnl-node-locale-variants-0.2.0.jar -DpomFile=mgnl-node-locale-variants-0.2.0.pom -Dsources=mgnl-node-locale-variants-0.2.0-sources.jar
+mvn install:install-file -Dfile=mgnl-node-locale-variants-0.3.0.jar -DpomFile=mgnl-node-locale-variants-0.3.0.pom -Dsources=mgnl-node-locale-variants-0.3.0-sources.jar
 ```
 
-For more details, and for the command to use in Windows PowerShell, see [INSTALL.md](dist/mgnl-node-locale-variants-0.2.0/INSTALL.md).
+For more details, and for the command to use in Windows PowerShell, see [INSTALL.md](dist/mgnl-node-locale-variants-0.3.0/INSTALL.md).
 
 **2. Add the module to your project.** Add the following Maven dependency:
 
@@ -85,7 +86,7 @@ For more details, and for the command to use in Windows PowerShell, see [INSTALL
 <dependency>
   <groupId>io.github.giufaz</groupId>
   <artifactId>mgnl-node-locale-variants</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 

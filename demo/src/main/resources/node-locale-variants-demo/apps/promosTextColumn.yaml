@@ -1,0 +1,45 @@
+# Hand-written app on the promos workspace whose first column is a plain one: no $type, the value of a property as text.
+# The other demo apps have a title column or a component column first.
+class: info.magnolia.ui.contentapp.configuration.ContentAppDescriptor
+appClass: info.magnolia.ui.framework.app.BaseApp
+label: Promos, text column (locale variants demo)
+icon: icon-app
+datasource:
+  $type: jcrDatasource
+  workspace: promos
+  allowedNodeTypes:
+    - mgnl:folder
+    - lvd:promo
+subApps:
+  browser:
+    class: info.magnolia.ui.contentapp.configuration.BrowserDescriptor
+    label: Promos
+    actions:
+      export:
+        label: Export promo
+        icon: icon-export
+        $type: exportAction
+        format: YAML
+        availability:
+          nodeTypes: [lvd:promo]
+    actionbar:
+      sections:
+        - name: item
+          availability:
+            nodeTypes: [lvd:promo]
+          groups:
+            - name: importExportActions
+              items:
+                - name: export
+    workbench:
+      contentViews:
+        - name: tree
+          $type: treeView
+          columns:
+            - name: title
+              expandRatio: 2
+            - name: jcrPublishingStatus
+              $type: statusColumn
+permissions:
+  roles:
+    superuser: superuser

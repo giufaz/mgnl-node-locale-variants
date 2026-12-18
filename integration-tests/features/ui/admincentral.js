@@ -373,6 +373,14 @@ function fn() {
     });
     karate.pause(4000); // the action runs on the server, then the tree and the action bar update
   };
+  // The title above the detail form on screen (the sub-app's label): waits for the form to open
+  ui.formTitle = function () {
+    d().waitUntil('!!' + visible('.content-header .heading-1', ''));
+    return texts('.content-header .heading-1').join(' ');
+  };
+  // The text on the tab of the sub-app on screen, and on every tab of the app (the first one is the browser's)
+  ui.openTab = function () { return texts('.v-tabsheet-tabitem-selected .v-captiontext').join(' '); };
+  ui.tabs = function () { return texts('.v-tabsheet-tabitem .v-captiontext'); };
   // The detail form of the item being edited: value of the field with this id (the property name)
   ui.formValue = function (field) {
     return inWarpFrame(function () { return d().script('document.getElementById(' + str(field) + ').value'); });

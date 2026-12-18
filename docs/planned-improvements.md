@@ -25,6 +25,7 @@ Ideas for a later version, and open questions: points where it is not decided ye
 - **A hint in the original's form** on the languages taken over by a variant.
 - **Nothing foreign in a variants container.** The Move dialog can still put another node into a `localeVariants` container.
 - **Showing what changed in the original** since a variant was created.
+- **"Localized Variants" with any first column.** Today the name needs one of Magnolia's own column types first; an app with its own type there, such as the Pages app with Personalization, lists the container as `localeVariants`.
 
 **Publishing**
 
@@ -39,4 +40,4 @@ Ideas for a later version, and open questions: points where it is not decided ye
 
 ## Release
 
-- Version 0.2.0 is distributed from the repository (`dist/`). Next: define the release plan, for example Maven Central, GitHub Packages, or a release built by a GitHub Action.
+- Version 0.3.0 is distributed from the repository (`dist/`). Next: define the release plan, for example Maven Central, GitHub Packages, or a release built by a GitHub Action.

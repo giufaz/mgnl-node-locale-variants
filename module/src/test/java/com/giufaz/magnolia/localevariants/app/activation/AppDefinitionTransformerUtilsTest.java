@@ -258,6 +258,17 @@ class AppDefinitionTransformerUtilsTest {
     // --- Named item after the first ---
 
     @Test
+    void test_firstNamedItem() {
+        Map<String, Object> first = map("name", "jcrName");
+        assertSame(first, firstNamedItem(map("columns", list(first, map("name", "status"))), "columns"), "a list");
+        assertSame(first, firstNamedItem(map("columns", map("jcrName", first, "status", map())), "columns"), "a map");
+        assertNull(firstNamedItem(map("columns", list()), "columns"));
+        assertNull(firstNamedItem(map("columns", map()), "columns"));
+        assertNull(firstNamedItem(map(), "columns"));
+        assertNull(firstNamedItem(map("columns", list("jcrName")), "columns"), "not a definition");
+    }
+
+    @Test
     void test_addNamedItemAfterFirst_inAList() {
         Map<String, Object> view = map("columns", list(map("name", "jcrName"), map("name", "status")));
         Object written = view.get("columns");

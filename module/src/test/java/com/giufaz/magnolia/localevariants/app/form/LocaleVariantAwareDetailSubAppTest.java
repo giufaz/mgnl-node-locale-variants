@@ -1,9 +1,12 @@
 package com.giufaz.magnolia.localevariants.app.form;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 import info.magnolia.context.MgnlContext;
+import info.magnolia.i18nsystem.SimpleTranslator;
 import info.magnolia.module.site.SiteManager;
 import info.magnolia.objectfactory.ComponentProvider;
 import info.magnolia.test.mock.MockContext;
@@ -22,6 +25,7 @@ import info.magnolia.ui.datasource.jcr.JcrDatasourceDefinition;
 import info.magnolia.warp.engine.form.SelectedLocale;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 import javax.jcr.Node;
@@ -31,6 +35,7 @@ import javax.jcr.Session;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 
 import com.giufaz.magnolia.localevariants.LocaleVariantStructure;
@@ -46,6 +51,7 @@ class LocaleVariantAwareDetailSubAppTest {
 
     private final ComponentProvider componentProvider = mock(ComponentProvider.class);
     private final LocaleVariantStructure variantStructure = new LocaleVariantStructure(mock(SiteManager.class));
+    private final SimpleTranslator i18n = mock(SimpleTranslator.class);
     private final SubAppContext subAppContext = mock(SubAppContext.class);
     private final ContentAppDescriptor<JcrDatasourceDefinition> appDef = mock(ContentAppDescriptor.class);
     private final DetailDescriptor<Node, JcrDatasourceDefinition> origDetailAppDef = mock(DetailDescriptor.class);
@@ -91,7 +97,9 @@ class LocaleVariantAwareDetailSubAppTest {
         when(subAppContext.getAppContext()).thenReturn(appContext);
         when(subAppContext.getSubAppDescriptor()).thenReturn(origDetailAppDef);
 
-        when(componentProvider.newInstance(ProjectDetailSubApp.class, twinDetailAppDef)).thenReturn(withTwinDefinition);
+        // On a variant the sub-app gets a copy of the twin definition (see "A variant's form says which variant it is")
+        when(componentProvider.newInstance(eq(ProjectDetailSubApp.class), any(SubAppDescriptor.class)))
+                .thenReturn(withTwinDefinition);
         when(componentProvider.newInstance(ProjectDetailSubApp.class)).thenReturn(withOriginalDefinition);
         doReturn(standardDetailSubApp).when(componentProvider).newInstance(ContentDetailSubApp.class);
         when(componentProvider.getComponent(SelectedLocale.class)).thenReturn(selectedLocale);
@@ -125,7 +133,7 @@ class LocaleVariantAwareDetailSubAppTest {
         LocaleVariantAwareDetailSubApp subApp = newSubApp();
 
         assertSame(view, subApp.start(location));
-        verify(componentProvider, never()).newInstance(ProjectDetailSubApp.class, twinDetailAppDef);
+        verifyNoInteractions(withTwinDefinition);
         verifyNoInteractions(selectedLocale);
     }
 
@@ -201,6 +209,58 @@ class LocaleVariantAwareDetailSubAppTest {
         verifyNoInteractions(session, selectedLocale);
     }
 
+    // --- A variant's form says which variant it is ---
+
+    // The title above the form is the label of the definition the sub-app gets:
+    // a copy of the twin with the locale in its label. The registered twin keeps
+    // its label
+    @Test
+    void test_onVariant_localeInTheTitle() {
+        DetailDescriptor<Node, JcrDatasourceDefinition> twin = new DetailDescriptor<>();
+        twin.setName("detail_lvTwin");
+        twin.setLabel("Promo");
+        twin.setSubAppClass(ProjectDetailSubApp.class);
+        subApps.put("detail_lvTwin", twin);
+        when(i18n.translate("node-locale-variants.detail.title", "Promo", Locale.GERMAN))
+                .thenReturn("Promo (locale variant: de)");
+        Location location = open(VARIANT_PATH + ":edit");
+
+        newSubApp();
+
+        ArgumentCaptor<Object> definition = ArgumentCaptor.forClass(Object.class);
+        verify(componentProvider).newInstance(eq(ProjectDetailSubApp.class), definition.capture());
+        SubAppDescriptor twinOfThisVariant = (SubAppDescriptor) definition.getValue();
+        assertEquals("Promo (locale variant: de)", twinOfThisVariant.getLabel());
+        assertEquals("detail_lvTwin", twinOfThisVariant.getName(), "the rest is the twin's");
+        assertInstanceOf(DetailDescriptor.class, twinOfThisVariant, "still the type the sub-app class asks for");
+        assertEquals("Promo", twin.getLabel(), "the registered twin is not changed");
+    }
+
+    @Test
+    void test_onVariant_localeInTheTitle_twinWithoutLabel() {
+        DetailDescriptor<Node, JcrDatasourceDefinition> twin = new DetailDescriptor<>();
+        twin.setSubAppClass(ProjectDetailSubApp.class);
+        subApps.put("detail_lvTwin", twin);
+        when(i18n.translate("node-locale-variants.detail.titleWithoutLabel", Locale.GERMAN))
+                .thenReturn("Locale variant: de");
+        open(VARIANT_PATH + ":edit");
+
+        newSubApp();
+
+        ArgumentCaptor<Object> definition = ArgumentCaptor.forClass(Object.class);
+        verify(componentProvider).newInstance(eq(ProjectDetailSubApp.class), definition.capture());
+        assertEquals("Locale variant: de", ((SubAppDescriptor) definition.getValue()).getLabel());
+    }
+
+    // The text of the tab: a variant has the same name as its original
+    @Test
+    void test_onVariant_localeInTheTabText() {
+        open(VARIANT_PATH + ":edit");
+        when(withTwinDefinition.getCaption()).thenReturn("summer-sale");
+
+        assertEquals("summer-sale (de)", newSubApp().getCaption());
+    }
+
     // --- React (Warp) forms ---
 
     // The editor picked "fr" in another form of the app: the variant's form
@@ -266,6 +326,6 @@ class LocaleVariantAwareDetailSubAppTest {
     }
 
     private LocaleVariantAwareDetailSubApp newSubApp() {
-        return new LocaleVariantAwareDetailSubApp(subAppContext, componentProvider, variantStructure);
+        return new LocaleVariantAwareDetailSubApp(subAppContext, componentProvider, variantStructure, i18n);
     }
 }

@@ -48,6 +48,28 @@ Feature: A locale variant is edited in a form of one language, with its node nam
     * match ui.formLanguages() == ['English (default)', 'German', 'Swiss High German']
     * ui.screenshot()
 
+  Scenario Outline: a variant's form says which variant it is, in its title and on its tab (<form>)
+    * ui.openBrowser('<app>', '<original>/localeVariants/variant_<locale>')
+    * ui.clickAction('<edit action>')
+    * match ui.formTitle() == '<title> (locale variant: <locale>)'
+    * match ui.openTab() == '<variant tab> (<locale>)'
+    * ui.screenshot()
+    # The original's form opens in a second tab: title and tab without a language
+    * ui.openBrowser('<app>', '<original>')
+    * ui.clickAction('<edit action>')
+    * match ui.formTitle() == '<title>'
+    * match ui.openTab() == '<original tab>'
+    * match ui.tabs() contains ['<variant tab> (<locale>)', '<original tab>']
+    * ui.screenshot()
+
+    # The text of a tab is the app's own (the item's name in Promos, its path in CTAs). In Promos a variant's tab has
+    # the same text as its original's: the language tells them apart
+    Examples:
+      | form                               | app    | original  | locale | edit action   | title    | variant tab                         | original tab |
+      | a content-types app, a React form  | promos | /promo-de | de     | Edit item     | Promo    | promo-de                            | promo-de     |
+      | a country locale                   | promos | /promo-ch | de_CH  | Edit item     | Promo    | promo-ch                            | promo-ch     |
+      | a hand-written app, a Vaadin form  | ctas   | /cta-link | de     | Edit link cta | Link CTA | /cta-link/localeVariants/variant_de | /cta-link    |
+
   Scenario: the labels of a variant's form are the ones of the original's form, translated
     * ui.openBrowser('ctas', '/cta-link')
     * ui.clickAction('Edit link cta')

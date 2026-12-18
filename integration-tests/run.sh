@@ -45,7 +45,9 @@ cleanup() {
 trap cleanup EXIT
 
 echo "== Starting Magnolia (author + public, port $PORT)"
-"${DC[@]}" up -d
+# A new container every time: one left stopped by an earlier run still has that run's jars in its webapps, and with
+# another version of the module both jars would be loaded
+"${DC[@]}" up -d --force-recreate
 for ctx in magnoliaAuthor magnoliaPublic; do
   c=000
   for _ in $(seq 1 120); do

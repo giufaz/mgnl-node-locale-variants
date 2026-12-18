@@ -3,7 +3,8 @@
   <name>node-locale-variants-demo</name>
   <displayName>Node Locale Variants (demo)</displayName>
   <description>Sample site, content type and Delivery endpoints to try node-locale-variants. Not for production.</description>
-  <version>${project.version}</version>
+  <!-- Same value as the version in the poms -->
+  <version>0.3.0</version>
 
   <dependencies>
     <dependency>

@@ -117,6 +117,20 @@ final class AppDefinitionTransformerUtils {
         return fields;
     }
 
+    // The first item of the collection under parent.key, written as a map or as
+    // a list with "name": null if the collection is missing or empty
+    @SuppressWarnings("unchecked")
+    static Map<String, Object> firstNamedItem(Map<String, Object> parent, String key) {
+        Object collection = parent.get(key);
+        Object first = null;
+        if (collection instanceof List<?> list && !list.isEmpty()) {
+            first = list.get(0);
+        } else if (collection instanceof Map<?, ?> map && !map.isEmpty()) {
+            first = map.values().iterator().next();
+        }
+        return first instanceof Map<?, ?> ? (Map<String, Object>) first : null;
+    }
+
     // Adds a named item to the collection under parent.key, right after its
     // first item. The collection is written as a map or as a list with "name"
     // and is left as written. Nothing is added if the collection is missing

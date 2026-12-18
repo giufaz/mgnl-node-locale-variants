@@ -18,7 +18,7 @@ Feature: Create locale variants in the AdminCentral (Promos app, enabled by the 
     * match ui.selectedRowDepth() == 2
     * ui.screenshot()
     * ui.openBrowser('promos', '/promo-ui/localeVariants')
-    * match ui.selectedRow() contains 'localeVariants'
+    * match ui.selectedRow() contains 'Localized Variants'
     # Saved as LocaleVariantCreator makes it (see creator.feature), by the logged-in user
     Given url author + '/.rest/nodes/v1/promos/promo-ui/localeVariants/variant_de'
     And param includeMetadata = true

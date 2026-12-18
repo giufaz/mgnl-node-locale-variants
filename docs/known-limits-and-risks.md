@@ -27,6 +27,8 @@ This page lists the limits and risks of the module: what it does not do today, w
 - **Import is not covered.** Exporting works on originals, containers and variants; importing an item with its variants, or a variant next to another original, has not been tested.
 - **Choosers and link fields that point to an app with variants** have not been tested: they may show containers and variants as selectable items.
 - **The "Localized" filter** checks every item for a container, so it gets slower as the workspace grows.
+- **"Localized Variants" needs one of Magnolia's own columns first.** The name is shown where the first column of the view is a component column (`componentColumn`, as in content-types apps and the Pages app), a title column (`titleColumn`, `jcrTitleColumn`) or a plain column with no type. Where the first column is a project's or another module's own type, or has its own value provider or renderer, the container is listed with its node name, `localeVariants`. One such case, read in the definition and not tried: the Pages app with the Personalization module of DX Core, which replaces the first column with its own type.
+- **The language in a form's title** was tried on the forms of Magnolia's detail sub-app (Vaadin and React). A project's own detail sub-app class that doesn't show its label as the title only gets the language on its tab.
 - **Module config lists are replaced item by item by a decoration.** To add one action to a list that already has values, the whole list has to be repeated.
 
 ## Experimental: dialogs, page editor and the Pages app

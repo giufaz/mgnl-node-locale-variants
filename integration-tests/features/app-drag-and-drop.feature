@@ -51,7 +51,8 @@ Feature: Drag and drop in the tree: variants and containers can't be dragged, no
     * match ui.drag({ name: 'promo-de', depth: 2 }, { name: 'promo-folder' }) == true
     * match ui.notifications() == [ '#(refused)' ]
     * ui.screenshot()
-    * match ui.drag({ name: 'localeVariants' }, { name: 'promo-folder' }) == true
+    # The container's row shows "Localized Variants", not its node name
+    * match ui.drag({ name: 'Localized Variants' }, { name: 'promo-folder' }) == true
     * match ui.notifications() contains refused
     Given url author + '/.rest/nodes/v1/promos/promo-de/localeVariants/variant_de'
     When method get
@@ -71,7 +72,7 @@ Feature: Drag and drop in the tree: variants and containers can't be dragged, no
     * def ui = call read('ui/admincentral.js')
     * ui.login()
     * ui.openBrowser('promos', '/promo-de/localeVariants/variant_de')
-    * match ui.drag({ name: 'promo-plain' }, { name: 'localeVariants' }) == true
+    * match ui.drag({ name: 'promo-plain' }, { name: 'Localized Variants' }) == true
     * match ui.notifications() == [ '#(refused)' ]
     * match ui.drag({ name: 'promo-plain' }, { name: 'promo-de', depth: 2 }) == true
     * match ui.notifications() contains refused

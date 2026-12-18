@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 
 import com.giufaz.magnolia.localevariants.app.browser.LocalizedColumnDefinition;
+import com.giufaz.magnolia.localevariants.app.browser.VariantsContainerLabel;
 import com.giufaz.magnolia.localevariants.app.create.AddLocaleVariantActionDefinition;
 import com.giufaz.magnolia.localevariants.app.form.LocaleVariantAwareDetailSubApp;
 import com.giufaz.magnolia.localevariants.app.guard.LocaleVariantDropConstraintDefinition;
@@ -40,6 +41,10 @@ import com.giufaz.magnolia.localevariants.config.ResolvedLocaleVariantsAppConfig
  * <li>column "Localized" after the first column of every view
  * ({@link LocalizedColumnDefinition}), and a filter "Localized" that lists
  * the originals with variants;</li>
+ * <li>the first column of every view shows "Localized Variants" on the row
+ * of a container, in place of its node name ({@link VariantsContainerLabel}):
+ * if it is one of Magnolia's title, component or plain text columns and has
+ * no value provider of its own;</li>
  * <li>"Restore previous version" ({@code restorePreviousJcrVersionAction})
  * becomes Magnolia's {@code recursiveRestorePreviousJcrVersionAction}:
  * restoring a deleted original or container brings back the variants under
@@ -71,6 +76,21 @@ public class AppDefinitionTransformer {
 
     // The form field that holds the node name when the datasource names none
     private static final String JCR_NAME_FIELD = "jcrName";
+
+    // The first column of a view gets the value provider that names the
+    // containers, by its $type or class. Other types (a project's, or another
+    // module's) are left alone: their cells are built by code we don't know
+    private static final String UI = "info.magnolia.ui.contentapp.";
+    private static final Map<String, Class<?>> CONTAINER_LABEL_BY_COLUMN_TYPE = Map.of(
+            "jcrTitleColumn", VariantsContainerLabel.InTitleColumn.class,
+            "titleColumn", VariantsContainerLabel.InTitleColumn.class,
+            "componentColumn", VariantsContainerLabel.InComponentColumn.class,
+            "jcrComponentColumn", VariantsContainerLabel.InComponentColumn.class);
+    private static final Map<String, Class<?>> CONTAINER_LABEL_BY_COLUMN_CLASS = Map.of(
+            UI + "column.jcr.JcrTitleColumnDefinition", VariantsContainerLabel.InTitleColumn.class,
+            UI + "configuration.column.TitleColumnDefinition", VariantsContainerLabel.InTitleColumn.class,
+            UI + "configuration.column.ComponentColumnDefinition", VariantsContainerLabel.InComponentColumn.class,
+            UI + "column.jcr.JcrComponentColumnDefinition", VariantsContainerLabel.InComponentColumn.class);
 
     // Magnolia's restore action of a deleted node, and its recursive one
     static final String RESTORE_TYPE = "restorePreviousJcrVersionAction";
@@ -120,6 +140,7 @@ public class AppDefinitionTransformer {
             actionsOf(browser).values().forEach(this::makeRestoreRecursive);
         }
         Map<String, Object> workbench = workbenchOf(browser);
+        contentViewsOf(workbench).values().forEach(this::nameContainersInFirstColumn);
         contentViewsOf(workbench).values().forEach(this::addLocalizedColumn);
         addLocalizedFilter(workbench);
     }
@@ -182,6 +203,35 @@ public class AppDefinitionTransformer {
     // true as YAML reads it: the boolean, or the text "true"
     private static boolean isTrue(Object value) {
         return Boolean.TRUE.equals(value) || "true".equalsIgnoreCase(String.valueOf(value));
+    }
+
+    // --- "Localized Variants" as the name of a container's row ---
+
+    // The first column (the name) of a view that lists its columns. A column
+    // with its own value provider or renderer is left as it is
+    private void nameContainersInFirstColumn(Map<String, Object> view) {
+        Map<String, Object> column = firstNamedItem(view, "columns");
+        if (column == null || column.containsKey("valueProvider") || column.containsKey("renderer")) {
+            return;
+        }
+        Class<?> containerLabel = containerLabelFor(column);
+        if (containerLabel != null) {
+            column.put("valueProvider", containerLabel.getName());
+        }
+    }
+
+    // null: a column of a type we don't know
+    private static Class<?> containerLabelFor(Map<String, Object> column) {
+        Object type = column.get("$type");
+        Object className = column.get("class");
+        if (className != null) {
+            return CONTAINER_LABEL_BY_COLUMN_CLASS.get(String.valueOf(className));
+        }
+        if (type != null) {
+            return CONTAINER_LABEL_BY_COLUMN_TYPE.get(String.valueOf(type));
+        }
+        // Neither: Magnolia's plain column, the value of a property as text
+        return VariantsContainerLabel.InTextColumn.class;
     }
 
     // --- The "Localized" column and filter ---
