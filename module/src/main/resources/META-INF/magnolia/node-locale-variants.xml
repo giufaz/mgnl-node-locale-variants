@@ -6,7 +6,7 @@
   <class>com.giufaz.magnolia.localevariants.NodeLocaleVariantsModule</class>
   <!-- Written out, not a Maven placeholder: right also when the module is built from its sources in another project.
        Same value as the version in the poms -->
-  <version>0.3.0</version>
+  <version>0.4.0-SNAPSHOT</version>
 
   <components>
     <id>main</id>

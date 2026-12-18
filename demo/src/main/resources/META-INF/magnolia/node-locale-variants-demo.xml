@@ -4,7 +4,7 @@
   <displayName>Node Locale Variants (demo)</displayName>
   <description>Sample site, content type and Delivery endpoints to try node-locale-variants. Not for production.</description>
   <!-- Same value as the version in the poms -->
-  <version>0.3.0</version>
+  <version>0.4.0-SNAPSHOT</version>
 
   <dependencies>
     <dependency>
